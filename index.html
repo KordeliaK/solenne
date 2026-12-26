@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Solenne · Process & Tid</title>
+  <style>
+    :root {
+      --bg: #151127;
+      --ink: #f7f4ff;
+      --muted: #c1bad5;
+      --cyan: #a8d8dd;
+      --purple: #c4b1ed;
+      --line: #ffffff30;
+      --panel: linear-gradient(145deg, #ffffff22, #b6a0e916 50%, #a7d8e80b);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(680px, 100%);
+      padding: 28px;
+      border-radius: 26px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(22px);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+      background: linear-gradient(115deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    p { margin: 0 0 18px; color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .timer { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 14px 0; }
+    select, button {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      padding: 10px 16px;
+      font: inherit;
+      cursor: pointer;
+    }
+    select { background: #28243d; color: var(--ink); }
+    button {
+      background: linear-gradient(125deg, var(--cyan), var(--purple));
+      color: #1c1530;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Solenne.</h1>
+    <p>Starta en process och spara din tid lokalt i webbläsaren.</p>
+    <div class="timer" id="display">00:00:00</div>
+    <div class="row">
+      <select id="process" aria-label="Process">
+        <option value="Process">Process</option>
+        <option value="Möte">Möte</option>
+        <option value="Mail">Mail</option>
+        <option value="Rast">Rast</option>
+      </select>
+      <button type="button" id="toggle">Starta</button>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const display = document.getElementById('display');
+      const toggle = document.getElementById('toggle');
+      const procEl = document.getElementById('process');
+      let running = false, startTs = 0, elapsed = 0;
+      const pad = n => String(n).padStart(2, '0');
+      setInterval(() => {
+        const s = elapsed + (running ? Math.floor((Date.now() - startTs) / 1000) : 0);
+        display.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+      }, 250);
+      toggle.onclick = () => {
+        if (!running) {
+          running = true; startTs = Date.now(); toggle.textContent = 'Stoppa';
+        } else {
+          const sec = elapsed + Math.floor((Date.now() - startTs) / 1000);
+          running = false; elapsed = 0; toggle.textContent = 'Starta';
+          try {
+            const key = 'solenne_sessions_v1';
+            const prev = JSON.parse(localStorage.getItem(key) || '[]');
+            prev.push({ process: procEl.value, seconds: sec, at: new Date().toISOString() });
+            localStorage.setItem(key, JSON.stringify(prev.slice(-200)));
+          } catch {}
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
